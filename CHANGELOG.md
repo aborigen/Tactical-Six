@@ -1,12 +1,17 @@
+
 # Tactical Six | Changelog
 
 All notable tactical upgrades to the 6x6 combat matrix are documented here.
 
-## [1.30.0] - Dynamic Tactical Animations
+## [1.30.0] - Dynamic Tactical Animations & UI Refinement
 ### Added
 - **Deployment Protocol**: Pieces now staggered-pop onto the board with a high-fidelity spring animation when a match begins.
 - **Landing Impact Heuristics**: Implemented "squash and stretch" visual feedback for units reaching their destination square.
 - **Enhanced Check Alerts**: Intensified the King's threat pulse and added screen-shake indicators in the vision layer.
+
+### Refined
+- **Mission Resolution HUD**: Eliminated redundant restart buttons from the status bar when the Victory Overlay is active.
+- **Strategic Focus**: Centralized all post-match directives (Replay, Review) into a single high-fidelity overlay.
 
 ## [1.29.0] - Visual Intelligence Documentation
 ### Added

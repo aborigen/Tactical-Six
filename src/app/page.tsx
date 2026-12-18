@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
@@ -729,12 +730,6 @@ export default function Home() {
                     )}
                     <h2 className="text-xs sm:text-base font-black text-foreground uppercase italic leading-tight tracking-tight">{getLocalizedStatus(displayedGame.status)}</h2>
                   </div>
-                  {!isReviewMode && (
-                    <Button size="sm" onClick={() => setIsBriefingOpen(true)} className="h-7 sm:h-8 bg-primary text-primary-foreground font-black px-3 sm:px-6 text-[9px] sm:text-xs rounded-full shadow-lg hover:scale-105 transition-transform">
-                      <RotateCcw className="w-3.5 h-3.5 mr-2" />
-                      <span className="hidden sm:inline">{t.replay}</span>
-                    </Button>
-                  )}
                 </div>
               ) : (
                 <div className="flex flex-col gap-1 sm:gap-2">
