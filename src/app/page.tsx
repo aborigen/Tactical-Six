@@ -872,7 +872,10 @@ export default function Home() {
         </div>
       </main>
 
-      <Dialog open={isLogOpen} onOpenChange={setIsLogOpen}>
+      <Dialog open={isLogOpen} onOpenChange={(open) => {
+        setIsLogOpen(open);
+        if (!open) setViewIndex(-1);
+      }}>
         <DialogContent className="max-w-none w-full h-svh p-0 bg-background border-none z-50 overflow-hidden flex flex-col">
           <DialogHeader className="px-6 py-4 flex flex-row items-center justify-between border-b border-white/5 shrink-0 bg-secondary/20 text-left space-y-0">
             <div className="flex items-center gap-3">
