@@ -19,7 +19,7 @@ import { Switch } from '@/components/ui/switch';
 import { 
   RotateCcw, Lightbulb, Trophy, History, Cpu, Users, ChevronRight, 
   Check, Copy, ChevronLeft, ChevronLast, ChevronFirst,
-  Zap, Swords, Activity, PartyPopper, Info, BarChart3, Target
+  Zap, Swords, Activity, PartyPopper, Info, BarChart3, Target, Save, Trash2, Calendar
 } from 'lucide-react';
 import { aiMoveSuggestion } from '@/ai/flows/ai-move-suggestion';
 import { Toaster } from '@/components/ui/toaster';
@@ -40,6 +40,15 @@ type Difficulty = 'recruit' | 'cadet' | 'specialist' | 'commander' | 'grandmaste
 type Score = { white: number; black: number; draws: number; tacticalPoints: number };
 type ThemeMode = 'light' | 'dark' | 'brown';
 
+interface SavedMission {
+  id: string;
+  timestamp: number;
+  history: Move[];
+  status: string;
+  difficulty: Difficulty;
+  mode: GameMode;
+}
+
 const SCORE_STORAGE_KEY = 'tactical_six_scores';
 const HISTORY_STORAGE_KEY = 'tactical_six_history';
 const DIFFICULTY_STORAGE_KEY = 'tactical_six_difficulty';
@@ -48,6 +57,7 @@ const BODY_SKIN_STORAGE_KEY = 'tactical_six_body_skin';
 const BASE_SKIN_STORAGE_KEY = 'tactical_six_base_skin';
 const GAME_MODE_STORAGE_KEY = 'tactical_six_game_mode';
 const THEME_STORAGE_KEY = 'tactical_six_theme';
+const SAVED_MISSIONS_STORAGE_KEY = 'tactical_six_saved_missions';
 
 const DIFFICULTY_MAP: Record<Difficulty, number> = {
   recruit: 1,
@@ -86,6 +96,7 @@ export default function Home() {
   const [isInspectMode, setIsInspectMode] = useState(false);
   const [selectedPieceInfo, setSelectedPieceInfo] = useState<{ type: PieceType; color: PlayerColor } | null>(null);
   const [delayedGameOver, setDelayedGameOver] = useState(false);
+  const [savedMissions, setSavedMissions] = useState<SavedMission[]>([]);
   const { toast } = useToast();
 
   const t = translations[lang];
@@ -124,6 +135,15 @@ export default function Home() {
 
       const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode;
       if (savedTheme) setTheme(savedTheme);
+
+      const savedMissionsRaw = localStorage.getItem(SAVED_MISSIONS_STORAGE_KEY);
+      if (savedMissionsRaw) {
+        try {
+          setSavedMissions(JSON.parse(savedMissionsRaw));
+        } catch (e) {
+          console.error('Failed to load saved missions', e);
+        }
+      }
 
       const savedHistory = localStorage.getItem(HISTORY_STORAGE_KEY);
       if (savedHistory) {
@@ -411,6 +431,45 @@ export default function Home() {
     toast({
       title: "History Copied",
       description: "Tactical logs have been copied to clipboard.",
+    });
+  };
+
+  const saveMission = () => {
+    if (game.history.length === 0) return;
+    
+    const newMission: SavedMission = {
+      id: crypto.randomUUID(),
+      timestamp: Date.now(),
+      history: [...game.history],
+      status: game.status,
+      difficulty,
+      mode: gameMode
+    };
+
+    const nextMissions = [newMission, ...savedMissions].slice(0, 20); // Keep last 20
+    setSavedMissions(nextMissions);
+    localStorage.setItem(SAVED_MISSIONS_STORAGE_KEY, JSON.stringify(nextMissions));
+    
+    toast({
+      title: t.history_saved_toast,
+      description: t.history_saved_desc,
+    });
+  };
+
+  const deleteMission = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const nextMissions = savedMissions.filter(m => m.id !== id);
+    setSavedMissions(nextMissions);
+    localStorage.setItem(SAVED_MISSIONS_STORAGE_KEY, JSON.stringify(nextMissions));
+  };
+
+  const loadMission = (mission: SavedMission) => {
+    const loadedGame = ChessGame.fromHistory(mission.history);
+    setGame(loadedGame);
+    setViewIndex(-1);
+    toast({
+      title: "Mission Loaded",
+      description: "Archived tactical data synchronized.",
     });
   };
 
@@ -826,6 +885,10 @@ export default function Home() {
               </div>
             </div>
             <div className="flex items-center gap-2 sm:gap-4 pr-10 sm:pr-12">
+               <Button variant="outline" size="sm" onClick={saveMission} disabled={game.history.length === 0} className="h-9 gap-2 font-black uppercase text-[10px] border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary">
+                <Save className="w-4 h-4" />
+                <span className="hidden sm:inline">{t.history_save_btn}</span>
+              </Button>
                <Button variant="outline" size="sm" onClick={copyHistory} className="h-9 gap-2 font-black uppercase text-[10px] border-white/10 bg-secondary/20 hover:bg-secondary/40">
                 {hasCopied ? <Check className="w-4 h-4 text-accent" /> : <Copy className="w-4 h-4" />}
                 <span className="hidden sm:inline">{hasCopied ? "COPIED" : "COPY LOG"}</span>
@@ -908,22 +971,63 @@ export default function Home() {
             </div>
 
             <div className="hidden landscape:flex flex-col bg-card/20 border-t landscape:border-t-0 landscape:border-l border-white/5 overflow-hidden lg:col-span-4 landscape:col-span-1 min-h-0 flex-1">
-              <div className="p-3 sm:p-6 border-b border-white/5 bg-secondary/10 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <BarChart3 className="w-3.5 h-3.5 sm:w-4 h-4 text-muted-foreground" />
-                  <span className="text-[9px] sm:text-[10px] font-black text-foreground uppercase tracking-widest">{t.stats_overview}</span>
-                </div>
-                <Badge className="bg-accent/10 text-accent text-[8px] font-black border-accent/20">
-                  {Math.ceil(game.history.length / 2)} ROUNDS
-                </Badge>
-              </div>
-              
               <ScrollArea className="flex-1">
-                <div className="p-3 sm:p-6">
+                <div className="p-3 sm:p-6 space-y-6">
+                  {/* Archived Missions List */}
+                  {savedMissions.length > 0 && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-3.5 h-3.5 text-primary" />
+                        <span className="text-[9px] font-black text-primary uppercase tracking-widest">{t.history_saved_list_title}</span>
+                      </div>
+                      <div className="grid gap-2">
+                        {savedMissions.map((mission) => (
+                          <div 
+                            key={mission.id} 
+                            onClick={() => loadMission(mission)}
+                            className="group/mission relative bg-secondary/20 hover:bg-primary/10 border border-white/5 hover:border-primary/30 p-3 rounded-xl transition-all cursor-pointer overflow-hidden"
+                          >
+                            <div className="flex justify-between items-start mb-1.5">
+                              <span className="text-[10px] font-black text-foreground uppercase">{new Date(mission.timestamp).toLocaleDateString()}</span>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={(e) => deleteMission(mission.id, e)}
+                                className="h-5 w-5 opacity-0 group-hover/mission:opacity-100 hover:bg-destructive/20 hover:text-destructive text-muted-foreground/40 transition-all"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </Button>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="text-[7px] font-black uppercase px-1.5 py-0 border-white/10">{mission.mode.toUpperCase()}</Badge>
+                              <span className="text-[8px] font-medium text-muted-foreground uppercase tracking-widest">{mission.history.length} MOVES</span>
+                            </div>
+                            {/* Visual indicator for checkmate/win */}
+                            {mission.status.toLowerCase().includes('checkmate') && (
+                              <div className="absolute -right-1 -bottom-1 opacity-10 group-hover/mission:opacity-20 transition-opacity">
+                                <Trophy className="w-12 h-12 text-primary" />
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between border-b border-white/5 pb-3">
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <BarChart3 className="w-3.5 h-3.5 sm:w-4 h-4 text-muted-foreground" />
+                      <span className="text-[9px] sm:text-[10px] font-black text-foreground uppercase tracking-widest">{t.stats_overview}</span>
+                    </div>
+                    <Badge className="bg-accent/10 text-accent text-[8px] font-black border-accent/20">
+                      {Math.ceil(game.history.length / 2)} ROUNDS
+                    </Badge>
+                  </div>
+                  
                   {game.history.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center py-12 sm:py-24 text-center space-y-6">
-                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-secondary/20 flex items-center justify-center border border-dashed border-white/10">
-                        <History className="w-6 h-6 sm:w-8 sm:h-8 text-muted-foreground/20" />
+                    <div className="flex flex-col items-center justify-center py-12 text-center space-y-4">
+                      <div className="w-16 h-16 rounded-full bg-secondary/20 flex items-center justify-center border border-dashed border-white/10">
+                        <History className="w-6 h-6 text-muted-foreground/20" />
                       </div>
                       <div className="space-y-1">
                         <h3 className="text-xs font-black text-foreground/50 uppercase tracking-widest">{t.history_empty_title}</h3>
