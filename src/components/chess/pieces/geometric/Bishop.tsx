@@ -3,25 +3,20 @@ import React from 'react';
 import { PieceIconProps } from '../types';
 
 /**
- * Refined Geometric Bishop: Pointed mitre with a centered tactical slit.
+ * Geometric Bishop: A pointed mitre with a modern tactical slit.
  */
 export const GeometricBishop: React.FC<PieceIconProps> = ({ fillColor, strokeColor }) => (
   <svg viewBox="0 0 45 45" className="w-full h-full overflow-visible">
-    <polygon 
-      points="9,40 36,40 30,30 15,30" 
-      fill={fillColor} 
-      stroke={strokeColor} 
-      strokeWidth="2.5" 
-      strokeLinejoin="round" 
+    <path
+      d="M22.5 8c-4 0-7 5-7 11s3 10 7 13 7-7 7-13-3-11-7-11z"
+      fill={fillColor}
+      stroke={strokeColor}
+      strokeWidth="2.5"
+      strokeLinejoin="round"
     />
-    <rect x="14" y="28" width="17" height="2.5" fill={fillColor} stroke={strokeColor} strokeWidth="2.5" />
-    <path 
-      d="M22.5 7l-7 12v9h14v-9l-7-12z" 
-      fill={fillColor} 
-      stroke={strokeColor} 
-      strokeWidth="2.5" 
-      strokeLinejoin="round" 
-    />
-    <line x1="22.5" y1="12" x2="22.5" y2="18" stroke={strokeColor} strokeWidth="2" strokeLinecap="round" />
+    <circle cx="22.5" cy="8" r="2" fill={fillColor} stroke={strokeColor} strokeWidth="1.5" />
+    <path d="M18 18l9 4" stroke={strokeColor} strokeWidth="2.5" strokeLinecap="round" />
+    <rect x="13" y="32" width="19" height="3" rx="1" fill={fillColor} stroke={strokeColor} strokeWidth="2.5" />
+    <path d="M11 38h23" stroke={strokeColor} strokeWidth="3" strokeLinecap="round" />
   </svg>
 );
