@@ -31,12 +31,14 @@ const PIECE_VALUES: Record<PieceType, number> = {
 };
 
 const CHECKMATE_VALUE = 50000;
+// Contempt factor: make draws slightly worse than 0 to encourage progress
+const DRAW_CONTEMPT = -15;
 
 const PAWN_PST = [
   [0,  0,  0,  0,  0,  0],
   [50, 50, 50, 50, 50, 50],
-  [10, 10, 20, 20, 10, 10],
-  [5,  5, 10, 10,  5,  5],
+  [10, 10, 25, 25, 10, 10],
+  [5,  5, 12, 12,  5,  5],
   [0,  0,  0,  0,  0,  0],
   [0,  0,  0,  0,  0,  0]
 ];
@@ -44,7 +46,7 @@ const PAWN_PST = [
 const KNIGHT_PST = [
   [-50,-40,-30,-30,-40,-50],
   [-40,-20,  0,  0,-20,-40],
-  [-30,  0, 10, 10,  0,-30],
+  [-30,  5, 15, 15,  5,-30],
   [-30,  5, 15, 15,  5,-30],
   [-40,-20,  0,  0,-20,-40],
   [-50,-40,-30,-30,-40,-50]
@@ -52,10 +54,10 @@ const KNIGHT_PST = [
 
 const BISHOP_PST = [
   [-20,-10,-10,-10,-10,-20],
-  [-10,  0,  0,  0,  0,-10],
-  [-10,  0,  5,  5,  0,-10],
   [-10,  5,  5,  5,  5,-10],
-  [-10,  0,  0,  0,  0,-10],
+  [-10,  5, 10, 10,  5,-10],
+  [-10,  5, 10, 10,  5,-10],
+  [-10,  5,  5,  5,  5,-10],
   [-20,-10,-10,-10,-10,-20]
 ];
 
@@ -77,13 +79,22 @@ const QUEEN_PST = [
   [-20,-10,-10,-10,-10,-20]
 ];
 
-const KING_PST = [
+const KING_PST_OPENING = [
   [-30,-40,-40,-40,-40,-30],
   [-30,-40,-40,-40,-40,-30],
   [-30,-40,-40,-40,-40,-30],
   [-30,-40,-40,-40,-40,-30],
   [-20,-30,-30,-30,-30,-20],
   [20, 30, 10, 10, 30, 20]
+];
+
+const KING_PST_ENDGAME = [
+  [-50,-40,-30,-30,-40,-50],
+  [-30,-20,-10,-10,-20,-30],
+  [-30,-10, 20, 20,-10,-30],
+  [-30,-10, 20, 20,-10,-30],
+  [-30,-20,-10,-10,-20,-30],
+  [-50,-40,-30,-30,-40,-50]
 ];
 
 export class ChessGame {
@@ -384,8 +395,25 @@ export class ChessGame {
     return count >= 3;
   }
 
+  getGamePhase(): 'opening' | 'endgame' {
+    let materialCount = 0;
+    for (let r = 0; r < BOARD_SIZE; r++) {
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        const p = this.board[r][c];
+        if (p && p.type !== 'k' && p.type !== 'p') materialCount++;
+      }
+    }
+    return materialCount <= 4 ? 'endgame' : 'opening';
+  }
+
   evaluate(): number {
     let score = 0;
+    const phase = this.getGamePhase();
+    let whiteMaterial = 0;
+    let blackMaterial = 0;
+    let whiteKingPos = { row: 0, col: 0 };
+    let blackKingPos = { row: 0, col: 0 };
+
     for (let r = 0; r < BOARD_SIZE; r++) {
       for (let c = 0; c < BOARD_SIZE; c++) {
         const piece = this.board[r][c];
@@ -393,6 +421,11 @@ export class ChessGame {
           const val = PIECE_VALUES[piece.type];
           const isWhite = piece.color === 'white';
           
+          if (isWhite) whiteMaterial += val; else blackMaterial += val;
+          if (piece.type === 'k') {
+            if (isWhite) whiteKingPos = { row: r, col: c }; else blackKingPos = { row: r, col: c };
+          }
+
           let pstValue = 0;
           const pstRow = isWhite ? r : (BOARD_SIZE - 1 - r);
           const pstCol = c;
@@ -403,7 +436,9 @@ export class ChessGame {
             case 'b': pstValue = BISHOP_PST[pstRow][pstCol]; break;
             case 'r': pstValue = ROOK_PST[pstRow][pstCol]; break;
             case 'q': pstValue = QUEEN_PST[pstRow][pstCol]; break;
-            case 'k': pstValue = KING_PST[pstRow][pstCol]; break;
+            case 'k': 
+              pstValue = phase === 'endgame' ? KING_PST_ENDGAME[pstRow][pstCol] : KING_PST_OPENING[pstRow][pstCol]; 
+              break;
           }
           
           const totalValue = val + pstValue;
@@ -411,7 +446,34 @@ export class ChessGame {
         }
       }
     }
+
+    // Mop-up evaluation for endgame to avoid draws when winning
+    if (phase === 'endgame') {
+      if (whiteMaterial > blackMaterial + 200) {
+        // White is winning: push black king to edge and bring white king closer
+        score += this.evaluateMopUp(whiteKingPos, blackKingPos);
+      } else if (blackMaterial > whiteMaterial + 200) {
+        // Black is winning
+        score -= this.evaluateMopUp(blackKingPos, whiteKingPos);
+      }
+    }
+
     return score;
+  }
+
+  private evaluateMopUp(winnerKing: Position, loserKing: Position): number {
+    let mopUpScore = 0;
+    // Push loser king to edge (center distance)
+    const centerX = (BOARD_SIZE - 1) / 2;
+    const centerY = (BOARD_SIZE - 1) / 2;
+    const loserDistToCenter = Math.abs(loserKing.col - centerX) + Math.abs(loserKing.row - centerY);
+    mopUpScore += loserDistToCenter * 10;
+
+    // Bring winner king closer to loser king
+    const distBetweenKings = Math.abs(winnerKing.col - loserKing.col) + Math.abs(winnerKing.row - loserKing.row);
+    mopUpScore += (12 - distBetweenKings) * 5;
+
+    return mopUpScore;
   }
 
   getBestMove(depth: number = 3): { move: Move; score: number } {
@@ -448,7 +510,8 @@ export class ChessGame {
     if (depth === 0) return game.evaluate();
 
     if (game.isThreefoldRepetition()) {
-      return 0;
+      // Use contempt to discourage repeating positions if not forced
+      return isMaximizing ? DRAW_CONTEMPT : -DRAW_CONTEMPT;
     }
 
     const moves = game.getLegalMoves(game.turn);
@@ -457,7 +520,7 @@ export class ChessGame {
       if (game.isInCheck(game.turn)) {
         return isMaximizing ? -CHECKMATE_VALUE - depth : CHECKMATE_VALUE + depth;
       }
-      return 0;
+      return isMaximizing ? DRAW_CONTEMPT : -DRAW_CONTEMPT;
     }
 
     if (isMaximizing) {
