@@ -310,10 +310,11 @@ const Board: React.FC<BoardProps> = ({
       </div>
 
       <div className="absolute inset-0 pointer-events-none">
-        {activePieces.map(({ piece, row, col }) => {
+        {activePieces.map(({ piece, row, col }, index) => {
           const isSelected = selectedSquare?.row === row && selectedSquare?.col === col;
           const isCheck = checkSquare?.row === row && checkSquare?.col === col;
           const isCheckmate = checkmateSquare?.row === row && checkmateSquare?.col === col;
+          const isLastMovedPiece = lastMove?.to.row === row && lastMove?.to.col === col;
 
           return (
             <div
@@ -331,13 +332,17 @@ const Board: React.FC<BoardProps> = ({
                 height: `${100 / BOARD_SIZE}%`,
                 transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
                 zIndex: isSelected ? 40 : 20,
+                // Add staggered delay for the initial deployment
+                animationDelay: game.history.length === 0 ? `${index * 20}ms` : '0ms'
               }}
               className={cn(
                 "p-0.5 flex items-end justify-center piece-interactive-lift pointer-events-auto",
                 isInspectMode ? "cursor-help" : (!game.isGameOver && piece.color === game.turn ? "cursor-grab active:cursor-grabbing" : "cursor-default"),
                 isSelected && !isInspectMode ? "scale-105 drop-shadow-2xl" : "scale-100 drop-shadow-lg",
                 isCheck || isCheckmate ? "animate-check-piece" : "",
-                game.isGameOver && !isCheckmate ? "grayscale-[0.3]" : ""
+                game.isGameOver && !isCheckmate ? "grayscale-[0.3]" : "",
+                game.history.length === 0 && "animate-piece-deploy",
+                isLastMovedPiece && !game.isGameOver && "animate-piece-landed"
               )}
             >
               <div className="w-full h-full pointer-events-none">

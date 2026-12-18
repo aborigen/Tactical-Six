@@ -2,6 +2,12 @@
 
 All notable tactical upgrades to the 6x6 combat matrix are documented here.
 
+## [1.30.0] - Dynamic Tactical Animations
+### Added
+- **Deployment Protocol**: Pieces now staggered-pop onto the board with a high-fidelity spring animation when a match begins.
+- **Landing Impact Heuristics**: Implemented "squash and stretch" visual feedback for units reaching their destination square.
+- **Enhanced Check Alerts**: Intensified the King's threat pulse and added screen-shake indicators in the vision layer.
+
 ## [1.29.0] - Visual Intelligence Documentation
 ### Added
 - **Tactical Visuals Manual**: Deployed `docs/TACTICAL_VISUALS.md` detailing the programmatic SVG architecture and theme-aware color matrix.
