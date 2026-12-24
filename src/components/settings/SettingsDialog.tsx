@@ -35,6 +35,8 @@ interface SettingsDialogProps {
   setTheme: (theme: 'light' | 'dark' | 'brown') => void;
 }
 
+const VERSION = "1.31.0";
+
 const SettingsDialog: React.FC<SettingsDialogProps> = ({ 
   lang, 
   setLang, 
@@ -169,6 +171,11 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({
                 <Volume2 className="w-3.5 h-3.5" /> {t.settings_sound_label}
               </Label>
               <Switch checked={!isMuted} onCheckedChange={(c) => setIsMuted(!c)} />
+            </div>
+
+            <div className="pt-6 border-t border-border flex flex-col items-center gap-1 opacity-20">
+              <span className="text-[8px] font-black uppercase tracking-[0.3em] text-foreground">Tactical Six Engine</span>
+              <span className="text-[10px] font-bold font-mono text-foreground">v{VERSION}</span>
             </div>
           </div>
         </ScrollArea>
