@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
@@ -609,6 +608,9 @@ export default function Home() {
 
       <Dialog open={!!selectedPieceInfo} onOpenChange={(open) => { if(!open) setSelectedPieceInfo(null); }}>
         <DialogContent className="w-[85vw] max-w-[340px] bg-card/95 backdrop-blur-xl border-border/50 shadow-2xl p-6 rounded-2xl flex flex-col items-center text-center gap-4">
+          <DialogTitle className="sr-only">
+            {selectedPieceInfo ? getPieceName(selectedPieceInfo.type) : 'Piece Information'}
+          </DialogTitle>
           {selectedPieceInfo && (
             <>
               <div className="w-28 h-28 bg-secondary/40 rounded-2xl p-4 border border-white/10 flex items-center justify-center shadow-inner animate-in zoom-in-95 duration-300">
@@ -627,9 +629,9 @@ export default function Home() {
                 )}>
                   {selectedPieceInfo.color === 'white' ? t.score_white : t.score_black}
                 </Badge>
-                <DialogTitle className="text-lg font-black tracking-tight text-foreground uppercase">
+                <div className="text-lg font-black tracking-tight text-foreground uppercase">
                   {getPieceName(selectedPieceInfo.type)}
-                </DialogTitle>
+                </div>
                 <DialogDescription className="text-[11px] text-muted-foreground font-medium px-2 leading-normal">
                   {selectedPieceInfo.type === 'p' && t.rules_pawn_desc}
                   {selectedPieceInfo.type === 'r' && t.rules_rook_desc}

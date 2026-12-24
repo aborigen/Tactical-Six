@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import {
   Dialog,
   DialogContent,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { translations, Language } from '@/lib/translations';
@@ -33,6 +34,8 @@ export default function TitleScreen({ isOpen, onStart, lang, setLang }: TitleScr
   return (
     <Dialog open={isOpen}>
       <DialogContent className="max-w-none w-full h-svh p-0 bg-background border-none z-50 overflow-hidden flex flex-col items-center justify-center">
+        <DialogTitle className="sr-only">{t.title}</DialogTitle>
+        
         {/* Background Grid & Aura */}
         <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, hsl(var(--primary)) 1px, transparent 1px)', backgroundSize: '30px 30px' }} />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background" />
